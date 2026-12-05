@@ -1,11 +1,18 @@
 import { Translations, Language } from '../translations';
-import { HighlightRule } from '../hooks/useSettings';
+import { useEffect, useState } from 'react';
+import { HighlightRule, TranscriptionProvider } from '../hooks/useSettings';
 import HighlightSettings from './HighlightSettings';
 
 interface SettingsPanelProps {
   t: Translations;
   language: Language;
   onLanguageChange: (lang: Language) => void;
+  transcriptionProvider: TranscriptionProvider;
+  onProviderChange: (provider: TranscriptionProvider) => void;
+  localServerUrl: string;
+  onLocalServerUrlChange: (url: string) => void;
+  /** Engine cannot be switched while recording */
+  isRecording: boolean;
   echoCancellation: boolean;
   onToggleEchoCancellation: () => void;
   noiseSuppression: boolean;
@@ -37,6 +44,11 @@ export default function SettingsPanel({
   t,
   language,
   onLanguageChange,
+  transcriptionProvider,
+  onProviderChange,
+  localServerUrl,
+  onLocalServerUrlChange,
+  isRecording,
   echoCancellation,
   onToggleEchoCancellation,
   noiseSuppression,
@@ -59,6 +71,39 @@ export default function SettingsPanel({
   newestFirst,
   onToggleNewestFirst,
 }: SettingsPanelProps) {
+  // Edit the server URL locally and save on blur/Enter, not on every keystroke
+  const [serverUrlDraft, setServerUrlDraft] = useState(localServerUrl);
+  useEffect(() => setServerUrlDraft(localServerUrl), [localServerUrl]);
+  const commitServerUrl = () => {
+    if (serverUrlDraft.trim() !== localServerUrl) onLocalServerUrlChange(serverUrlDraft);
+  };
+
+  const engineButton = (provider: TranscriptionProvider, label: string) => {
+    const selected = transcriptionProvider === provider;
+    return (
+      <button
+        onClick={() => !selected && onProviderChange(provider)}
+        disabled={selected || isRecording}
+        aria-pressed={selected}
+        style={{
+          flex: 1,
+          padding: "0.5rem",
+          fontSize: "0.9rem",
+          cursor: selected || isRecording ? "default" : "pointer",
+          backgroundColor: selected ? "#9C27B0" : "rgba(255, 255, 255, 0.1)",
+          color: selected ? "white" : "var(--foreground)",
+          border: selected ? "none" : "1px solid rgba(255, 255, 255, 0.2)",
+          borderRadius: "6px",
+          fontWeight: selected ? "600" : "400",
+          opacity: isRecording && !selected ? 0.5 : 1,
+          transition: "all 0.3s ease",
+        }}
+      >
+        {label}
+      </button>
+    );
+  };
+
   return (
     <section 
       aria-label="Application settings"
@@ -194,6 +239,63 @@ export default function SettingsPanel({
                 ⬆️ {t.oldestFirst}
               </button>
             </div>
+          </div>
+
+          {/* Transcription Engine Selector */}
+          <div style={{
+            padding: "0.5rem",
+            backgroundColor: "rgba(0, 0, 0, 0.2)",
+            borderRadius: "6px",
+            marginTop: "0.75rem"
+          }}>
+            <div style={{
+              color: "var(--foreground)",
+              fontWeight: "500",
+              marginBottom: "0.5rem"
+            }}>
+              {t.transcriptionEngine}
+            </div>
+            <div style={{ display: "flex", gap: "0.5rem" }}>
+              {engineButton('elevenlabs', `☁️ ${t.engineCloud}`)}
+              {engineButton('local', `💻 ${t.engineLocal}`)}
+            </div>
+            <div style={{ fontSize: "0.75rem", color: "rgba(128, 128, 128, 0.7)", marginTop: "0.5rem" }}>
+              {transcriptionProvider === 'local' ? t.engineLocalDesc : t.engineCloudDesc}
+            </div>
+            {transcriptionProvider === 'local' && (
+              <div style={{ marginTop: "0.75rem" }}>
+                <label
+                  htmlFor="local-server-url"
+                  style={{ color: "var(--foreground)", fontSize: "0.85rem", display: "block", marginBottom: "0.25rem" }}
+                >
+                  {t.localServerUrl}
+                </label>
+                <input
+                  id="local-server-url"
+                  type="text"
+                  value={serverUrlDraft}
+                  onChange={(e) => setServerUrlDraft(e.target.value)}
+                  onBlur={commitServerUrl}
+                  onKeyDown={(e) => { if (e.key === 'Enter') commitServerUrl(); }}
+                  disabled={isRecording}
+                  spellCheck={false}
+                  style={{
+                    width: "100%",
+                    padding: "0.5rem",
+                    fontSize: "0.9rem",
+                    fontFamily: "monospace",
+                    backgroundColor: "rgba(0, 0, 0, 0.3)",
+                    border: "1px solid rgba(255, 255, 255, 0.2)",
+                    borderRadius: "6px",
+                    color: "var(--foreground)",
+                    boxSizing: "border-box",
+                  }}
+                />
+                <div style={{ fontSize: "0.75rem", color: "rgba(128, 128, 128, 0.7)", marginTop: "0.25rem" }}>
+                  {t.localServerHelp}
+                </div>
+              </div>
+            )}
           </div>
         </div>
         
@@ -353,7 +455,8 @@ export default function SettingsPanel({
           )}
         </div>
         
-        {/* API Key Settings */}
+        {/* API Key Settings (cloud engine only) */}
+        {transcriptionProvider === 'elevenlabs' && (
         <div style={{
           marginTop: "1rem",
           padding: "1rem",
@@ -421,6 +524,7 @@ export default function SettingsPanel({
             )}
           </div>
         </div>
+        )}
         
         {/* Export Settings */}
         <div style={{

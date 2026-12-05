@@ -2,6 +2,8 @@
 
 import { useScribe } from "@elevenlabs/react";
 import { useState, useEffect, useRef } from "react";
+import { useLocalScribe } from "./hooks/useLocalScribe";
+import { TranscriptionProvider } from "./hooks/useSettings";
 import { translations } from "./translations";
 import { useSettings } from "./hooks/useSettings";
 import { useMicrophones } from "./hooks/useMicrophones";
@@ -44,7 +46,8 @@ async function fetchTokenFromServer(customApiKey?: string): Promise<string> {
  * comLedger - Professional real-time speech-to-text transcription application
  * 
  * Features:
- * - Real-time transcription with ElevenLabs Scribe v2 API
+ * - Real-time transcription with ElevenLabs Scribe v2 API, or fully on-device
+ *   with the local server (local-server/) on Apple Silicon Macs
  * - Smart word highlighting with partial matching for inflected forms
  * - Bilingual interface (English/Finnish)
  * - Export to PDF and CSV with highlights preserved
@@ -99,8 +102,7 @@ export default function Page() {
    * Initialize ElevenLabs Scribe hook for real-time transcription
    * Handles connection lifecycle and transcript events
    */
-  const scribe = useScribe({
-    modelId: "scribe_v2_realtime",
+  const transcriberCallbacks = {
     onConnect: () => {
       console.log("✅ Connected successfully!");
     },
@@ -135,7 +137,7 @@ export default function Page() {
         lastPartialTranscriptRef.current = "";
       }
     },
-    onError: (error) => {
+    onError: (error: unknown) => {
       console.error("🚨 Error:", error);
       const errorMessage = error instanceof Error ? error.message : t.unknownError;
       setNotification({
@@ -144,12 +146,12 @@ export default function Page() {
       });
       setTimeout(() => setNotification(null), 5000);
     },
-    onPartialTranscript: (data) => {
+    onPartialTranscript: (data: { text: string }) => {
       console.log("⚡ Partial:", data.text);
       // Store the latest partial transcript in ref
       lastPartialTranscriptRef.current = data.text;
     },
-    onCommittedTranscriptWithTimestamps: (data) => {
+    onCommittedTranscriptWithTimestamps: (data: { text: string }) => {
       console.log("✅ Committed:", data.text);
       const now = new Date();
       const timestamp = now.toLocaleTimeString('fi-FI', { 
@@ -173,7 +175,27 @@ export default function Page() {
         }];
       });
     },
+  };
+
+  const cloudScribe = useScribe({
+    modelId: "scribe_v2_realtime",
+    ...transcriberCallbacks,
   });
+
+  /**
+   * Local transcription via the on-device server (Apple Silicon, MLX).
+   * Exposes the same isConnected / partialTranscript / disconnect surface.
+   */
+  const localScribe = useLocalScribe(transcriberCallbacks);
+
+  // The engine of the session in progress wins, so switching the setting
+  // mid-recording cannot orphan a running session.
+  const activeProvider: TranscriptionProvider = cloudScribe.isConnected
+    ? 'elevenlabs'
+    : localScribe.isConnected
+      ? 'local'
+      : settings.transcriptionProvider;
+  const scribe = activeProvider === 'local' ? localScribe : cloudScribe;
 
   /**
    * Start recording handler
@@ -184,6 +206,24 @@ export default function Page() {
       // Check if browser supports required APIs
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         throw new Error('Your browser does not support audio recording. Please use a modern browser like Chrome, Safari, or Firefox.');
+      }
+
+      if (settings.transcriptionProvider === 'local') {
+        console.log("🔄 Connecting to local server:", settings.localServerUrl);
+        await localScribe.connect({
+          serverUrl: settings.localServerUrl,
+          microphone: {
+            echoCancellation: settings.echoCancellation,
+            noiseSuppression: settings.noiseSuppression,
+            ...(settings.selectedMicrophoneId && { deviceId: settings.selectedMicrophoneId }),
+          },
+        });
+        setNotification({
+          message: t.recordingStarted,
+          type: 'success'
+        });
+        setTimeout(() => setNotification(null), 3000);
+        return;
       }
 
       // Fetch a single use token from the server
@@ -201,7 +241,7 @@ export default function Page() {
       });
 
       // Connect with microphone settings
-      await scribe.connect({
+      await cloudScribe.connect({
         token,
         microphone: {
           echoCancellation: settings.echoCancellation,
@@ -231,6 +271,8 @@ export default function Page() {
           errorMessage = `💳 ${t.creditsExhausted}`;
         } else if (errorMessage.includes('INVALID_API_KEY')) {
           errorMessage = `🔑 ${t.invalidApiKey}`;
+        } else if (errorMessage.includes('Local server') || errorMessage.includes('local server')) {
+          errorMessage = `🖥️ ${t.localServerUnavailable}`;
         }
       }
       
@@ -329,8 +371,17 @@ export default function Page() {
   };
 
   /**
-   * Change UI language
+   * Switch between cloud (ElevenLabs) and local transcription
    */
+  const handleProviderChange = (provider: TranscriptionProvider) => {
+    settings.updateTranscriptionProvider(provider);
+    setNotification({
+      message: `${t.engineChanged}: ${provider === 'local' ? t.engineLocal : t.engineCloud}`,
+      type: 'info'
+    });
+    setTimeout(() => setNotification(null), 2000);
+  };
+
   /**
    * Change UI language
    */
@@ -520,7 +571,11 @@ export default function Page() {
         }}
       >
         {/* First Time User Notices */}
-        <FirstTimeNotices t={t} onSettingsClick={() => setShowSettings(true)} />
+        <FirstTimeNotices
+          t={t}
+          onSettingsClick={() => setShowSettings(true)}
+          showApiKeyNotice={settings.transcriptionProvider !== 'local'}
+        />
 
         {/* Notification */}
         {notification && (
@@ -537,6 +592,11 @@ export default function Page() {
             t={t}
             language={settings.language}
             onLanguageChange={handleLanguageChange}
+            transcriptionProvider={settings.transcriptionProvider}
+            onProviderChange={handleProviderChange}
+            localServerUrl={settings.localServerUrl}
+            onLocalServerUrlChange={settings.updateLocalServerUrl}
+            isRecording={scribe.isConnected}
             echoCancellation={settings.echoCancellation}
             onToggleEchoCancellation={handleToggleEchoCancellation}
             noiseSuppression={settings.noiseSuppression}
@@ -581,7 +641,7 @@ export default function Page() {
       </main>
 
       {/* Fixed Footer */}
-      <Footer t={t} />
+      <Footer t={t} local={activeProvider === 'local'} />
 
       {/* API Key Modal */}
       {showApiKeyModal && (

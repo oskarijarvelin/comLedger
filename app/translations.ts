@@ -41,6 +41,7 @@ export interface Translations {
   cancel: string;
   save: string;
   poweredBy: string;
+  poweredByLocal: string;
   language: string;
   languageChanged: string;
   generalSettings: string;
@@ -83,6 +84,15 @@ export interface Translations {
   newestFirst: string;
   oldestFirst: string;
   transcriptOrderChanged: string;
+  transcriptionEngine: string;
+  engineCloud: string;
+  engineLocal: string;
+  engineCloudDesc: string;
+  engineLocalDesc: string;
+  localServerUrl: string;
+  localServerHelp: string;
+  engineChanged: string;
+  localServerUnavailable: string;
 }
 
 export const translations: Record<Language, Translations> = {
@@ -127,6 +137,7 @@ export const translations: Record<Language, Translations> = {
     cancel: "Cancel",
     save: "Save",
     poweredBy: "Powered by ElevenLabs Scribe v2",
+    poweredByLocal: "Transcribed locally on this Mac",
     language: "Language",
     languageChanged: "Language changed",
     generalSettings: "General Settings",
@@ -169,6 +180,15 @@ export const translations: Record<Language, Translations> = {
     newestFirst: "Newest First",
     oldestFirst: "Oldest First",
     transcriptOrderChanged: "Transcript order changed",
+    transcriptionEngine: "Transcription Engine",
+    engineCloud: "ElevenLabs (cloud)",
+    engineLocal: "Local (this Mac)",
+    engineCloudDesc: "Audio is sent to ElevenLabs. Requires an API key.",
+    engineLocalDesc: "Audio stays on this computer. Requires the local server running on an Apple Silicon Mac.",
+    localServerUrl: "Local server address",
+    localServerHelp: "Start it with: ./local-server/start.sh",
+    engineChanged: "Transcription engine changed",
+    localServerUnavailable: "Local server not reachable. Start it with ./local-server/start.sh",
   },
   fi: {
     title: "comLedger",
@@ -211,6 +231,7 @@ export const translations: Record<Language, Translations> = {
     cancel: "Peruuta",
     save: "Tallenna",
     poweredBy: "Powered by ElevenLabs Scribe v2",
+    poweredByLocal: "Tunnistettu paikallisesti tällä Macilla",
     language: "Kieli",
     languageChanged: "Kieli vaihdettu",
     generalSettings: "Yleiset asetukset",
@@ -253,5 +274,14 @@ export const translations: Record<Language, Translations> = {
     newestFirst: "Uusin ylimpänä",
     oldestFirst: "Vanhin ylimpänä",
     transcriptOrderChanged: "Transkriptioiden järjestys vaihdettu",
+    transcriptionEngine: "Puheentunnistus",
+    engineCloud: "ElevenLabs (pilvi)",
+    engineLocal: "Paikallinen (tämä Mac)",
+    engineCloudDesc: "Ääni lähetetään ElevenLabsille. Vaatii API-avaimen.",
+    engineLocalDesc: "Ääni ei poistu tältä koneelta. Vaatii paikallisen palvelimen käynnissä M-sirullisella Macilla.",
+    localServerUrl: "Paikallisen palvelimen osoite",
+    localServerHelp: "Käynnistä komennolla: ./local-server/start.sh",
+    engineChanged: "Puheentunnistus vaihdettu",
+    localServerUnavailable: "Paikalliseen palvelimeen ei saada yhteyttä. Käynnistä se komennolla ./local-server/start.sh",
   }
 };

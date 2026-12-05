@@ -18,6 +18,13 @@ echo ELEVENLABS_API_KEY=your_key_here > .env.local
 pnpm dev
 ```
 
+#### Optional: transcribe locally on an Apple Silicon Mac (no API key)
+```bash
+./local-server/start.sh
+```
+Then choose **Settings → Transcription Engine → Local (this Mac)**. Audio stays on
+your computer. See [local-server/README.md](local-server/README.md).
+
 ### Step 2: First Recording
 1. Open http://localhost:3000
 2. Click the **microphone button** (or settings icon)

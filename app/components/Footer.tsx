@@ -2,12 +2,14 @@ import { Translations } from '../translations';
 
 interface FooterProps {
   t: Translations;
+  /** Show the local-engine credit instead of ElevenLabs */
+  local?: boolean;
 }
 
 /**
  * Fixed footer with credits, copyright, and GitHub link
  */
-export default function Footer({ t }: FooterProps) {
+export default function Footer({ t, local = false }: FooterProps) {
   return (
     <footer 
       role="contentinfo"
@@ -35,7 +37,7 @@ export default function Footer({ t }: FooterProps) {
         fontSize: "0.9rem",
         textAlign: "center",
       }}>
-        {t.poweredBy} • © {new Date().getFullYear()} Oskari Järvelin
+        {local ? t.poweredByLocal : t.poweredBy} • © {new Date().getFullYear()} Oskari Järvelin
       </p>
       <a
         href="https://github.com/oskarijarvelin/comLedger"

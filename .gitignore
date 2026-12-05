@@ -36,3 +36,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 .env*.local
+
+# local transcription server
+/local-server/.venv
+__pycache__/
