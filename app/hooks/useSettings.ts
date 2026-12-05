@@ -13,6 +13,11 @@ export interface HighlightRule {
   color: string;
 }
 
+/** Where speech is transcribed: ElevenLabs cloud or the local server (local-server/) */
+export type TranscriptionProvider = 'elevenlabs' | 'local';
+
+export const DEFAULT_LOCAL_SERVER_URL = 'ws://localhost:8765';
+
 /**
  * Custom React Hook for Managing Application Settings
  * 
@@ -35,6 +40,8 @@ export interface HighlightRule {
  * - 'selected_microphone_id' - Selected microphone device ID
  * - 'highlight_rules' - JSON array of highlight rules
  * - 'partial_match_highlight' - Partial word matching toggle
+ * - 'transcription_provider' - 'elevenlabs' (cloud) or 'local' (on-device server)
+ * - 'local_server_url' - WebSocket URL of the local transcription server
  * 
  * @returns Settings state and updater functions
  * 
@@ -61,6 +68,8 @@ export function useSettings() {
   const [highlightRules, setHighlightRules] = useState<HighlightRule[]>([]);
   const [partialMatchHighlight, setPartialMatchHighlight] = useState(true);
   const [newestFirst, setNewestFirst] = useState(true);
+  const [transcriptionProvider, setTranscriptionProvider] = useState<TranscriptionProvider>('elevenlabs');
+  const [localServerUrl, setLocalServerUrl] = useState(DEFAULT_LOCAL_SERVER_URL);
 
   // Load settings from localStorage on mount
   useEffect(() => {
@@ -106,6 +115,16 @@ export function useSettings() {
     const savedNewestFirst = localStorage.getItem('newest_first');
     if (savedNewestFirst !== null) {
       setNewestFirst(savedNewestFirst === 'true');
+    }
+
+    const savedProvider = localStorage.getItem('transcription_provider');
+    if (savedProvider === 'elevenlabs' || savedProvider === 'local') {
+      setTranscriptionProvider(savedProvider);
+    }
+
+    const savedServerUrl = localStorage.getItem('local_server_url');
+    if (savedServerUrl) {
+      setLocalServerUrl(savedServerUrl);
     }
   }, []);
 
@@ -174,6 +193,19 @@ export function useSettings() {
     localStorage.setItem('newest_first', String(value));
   };
 
+  // Update transcription provider and persist
+  const updateTranscriptionProvider = (value: TranscriptionProvider) => {
+    setTranscriptionProvider(value);
+    localStorage.setItem('transcription_provider', value);
+  };
+
+  // Update local server URL and persist (empty resets to default)
+  const updateLocalServerUrl = (value: string) => {
+    const url = value.trim() || DEFAULT_LOCAL_SERVER_URL;
+    setLocalServerUrl(url);
+    localStorage.setItem('local_server_url', url);
+  };
+
   return {
     language,
     apiKey,
@@ -183,6 +215,8 @@ export function useSettings() {
     highlightRules,
     partialMatchHighlight,
     newestFirst,
+    transcriptionProvider,
+    localServerUrl,
     updateLanguage,
     updateApiKey,
     updateEchoCancellation,
@@ -192,5 +226,7 @@ export function useSettings() {
     removeHighlightRule,
     updatePartialMatchHighlight,
     updateNewestFirst,
+    updateTranscriptionProvider,
+    updateLocalServerUrl,
   };
 }

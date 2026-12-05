@@ -1,0 +1,5 @@
+# comLedger local transcription server (Apple Silicon only)
+parakeet-mlx>=0.8
+mlx-whisper>=0.4
+websockets>=13
+numpy>=1.26

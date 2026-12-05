@@ -4,13 +4,15 @@ import { Translations } from '../translations';
 interface FirstTimeNoticesProps {
   t: Translations;
   onSettingsClick: () => void;
+  /** Hide the "get an API key" notice when transcribing locally */
+  showApiKeyNotice?: boolean;
 }
 
 /**
  * Dismissable notices for first-time users
  * Shows important information about data persistence and privacy
  */
-export default function FirstTimeNotices({ t, onSettingsClick }: FirstTimeNoticesProps) {
+export default function FirstTimeNotices({ t, onSettingsClick, showApiKeyNotice = true }: FirstTimeNoticesProps) {
   const [showNotice0, setShowNotice0] = useState(false);
   const [showNotice1, setShowNotice1] = useState(false);
   const [showNotice2, setShowNotice2] = useState(false);
@@ -47,7 +49,9 @@ export default function FirstTimeNotices({ t, onSettingsClick }: FirstTimeNotice
     setShowNotice2(false);
   };
 
-  if (!showNotice0 && !showNotice1 && !showNotice2) {
+  const apiKeyNoticeVisible = showNotice0 && showApiKeyNotice;
+
+  if (!apiKeyNoticeVisible && !showNotice1 && !showNotice2) {
     return null;
   }
 
@@ -65,7 +69,7 @@ export default function FirstTimeNotices({ t, onSettingsClick }: FirstTimeNotice
       width: 'calc(100% - 2rem)',
     }}>
       {/* API Key Notice */}
-      {showNotice0 && (
+      {apiKeyNoticeVisible && (
         <div
           role="alert"
           aria-live="polite"
